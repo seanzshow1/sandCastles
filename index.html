@@ -8,7 +8,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{ --castle: clamp(96px, 21vw, 200px); }
+  :root{
+    --castle: clamp(96px, 21vw, 200px);
+    /* the waterline. sea top + sea height must equal this, or you get a seam.
+       move this one value to raise or lower the whole shore. */
+    --shore: 36%;
+    --sea-top: 22%;
+    --sea-shallow: #66c8ee;   /* bottom of the sea gradient, reused by the wave */
+  }
 
   *{box-sizing:border-box}
   html,body{
@@ -17,7 +24,7 @@
     -webkit-user-select:none;user-select:none;
     touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   }
- 
+
   @keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
   @keyframes waveScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
   @keyframes sunPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
@@ -26,21 +33,26 @@
   @keyframes twinkle{0%,100%{transform:scale(.4) rotate(0deg);opacity:.2}50%{transform:scale(1) rotate(45deg);opacity:1}}
   @keyframes flagWave{0%,100%{transform:skewX(0deg) scaleY(1)}50%{transform:skewX(-8deg) scaleY(.94)}}
 
-  .scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#8fd4ff 0%,#bfe9ff 42%,#dff5ff 42%);}
+  .scene{position:absolute;inset:0;overflow:hidden;
+         background:linear-gradient(#8fd4ff 0%,#bfe9ff 42%,#dff5ff 42%);}
 
   .sun{position:absolute;top:6%;right:7%;width:120px;height:120px;pointer-events:none;}
   .sun .rays{position:absolute;inset:-24px;animation:sunRay 60s linear infinite;background:radial-gradient(circle,rgba(255,236,150,.55) 0%,rgba(255,236,150,0) 62%);}
   .sun .disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff3b0,#ffd83b 70%,#ffc61a);box-shadow:0 6px 26px rgba(255,190,40,.5);animation:sunPulse 5s ease-in-out infinite;}
 
-  .sea{position:absolute;top:22%;left:0;right:0;height:20%;overflow:hidden;pointer-events:none;
-       background:linear-gradient(#2a9bd4 0%,#3bb0e0 55%,#66c8ee 100%);}
+  /* height is shore minus sea top: 36% - 22% = 14% */
+  .sea{position:absolute;top:var(--sea-top);left:0;right:0;height:14%;overflow:hidden;pointer-events:none;
+       background:linear-gradient(#2a9bd4 0%,#3bb0e0 55%,var(--sea-shallow) 100%);}
   .streak{position:absolute;left:0;width:200%;border-radius:5px;background:rgba(255,255,255,.35);}
   .sea .a{top:26%;height:5px;animation:waveScroll 9s linear infinite;}
   .sea .b{top:56%;height:4px;background:rgba(255,255,255,.28);animation:waveScroll 13s linear infinite reverse;}
 
-  .foam{position:absolute;top:40%;left:0;width:200%;height:60px;z-index:2;pointer-events:none;animation:waveScroll 12s linear infinite;}
+  /* the scalloped wave sits on the waterline. its fill closes upward, so the
+     water colour spills onto the shore and the sand shows through below. */
+  .foam{position:absolute;top:var(--shore);left:0;width:200%;height:60px;z-index:2;pointer-events:none;
+        transform:translateY(-58px);animation:waveScroll 12s linear infinite;}
 
-  .sand{position:absolute;top:41%;left:0;right:0;bottom:0;cursor:crosshair;
+  .sand{position:absolute;top:var(--shore);left:0;right:0;bottom:0;cursor:crosshair;
         background:linear-gradient(#f3d68c 0%,#eac871 40%,#e0b95c 100%);}
   .grain{position:absolute;inset:0;opacity:.5;pointer-events:none;
          background-image:radial-gradient(rgba(180,140,60,.35) 1px,transparent 1.4px);background-size:22px 22px;}
@@ -71,7 +83,7 @@
   .hud button:hover{background:#fff;transform:translateY(-1px);}
   .hud button:disabled{opacity:.5;cursor:default;transform:none;}
 
-  .bubble{position:absolute;top:34%;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;
+  .bubble{position:absolute;top:30%;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;
     background:#fff;color:#0b5a86;font-size:18px;font-weight:600;padding:12px 22px;border-radius:18px;
     box-shadow:0 6px 18px rgba(0,0,0,.18);white-space:nowrap;display:none;}
   .bubble.show{display:block;animation:pop .35s cubic-bezier(.34,1.56,.64,1) both;}
@@ -81,7 +93,7 @@
   /* clips the tide to the sand, so water can only emerge from the waterline.
      z-index 1 puts it over the sand and castles but under the foam (2),
      which keeps the scalloped shoreline drawn on top of the incoming water. */
-  .tide-clip{position:absolute;top:41%;left:0;right:0;bottom:0;z-index:1;
+  .tide-clip{position:absolute;top:var(--shore);left:0;right:0;bottom:0;z-index:1;
     overflow:hidden;pointer-events:none;}
   /* parked just past the top edge, far enough that the lip is hidden too */
   .tide{position:absolute;inset:0;
@@ -130,8 +142,8 @@
 
   <div class="foam">
     <svg width="100%" height="60" viewBox="0 0 1440 60" preserveAspectRatio="none">
-      <path d="M0,34 C120,6 240,6 360,26 C480,46 600,46 720,26 C840,6 960,6 1080,26 C1200,46 1320,46 1440,26 L1440,60 L0,60 Z" fill="#f7e2a8"></path>
-      <path d="M0,34 C120,6 240,6 360,26 C480,46 600,46 720,26 C840,6 960,6 1080,26 C1200,46 1320,46 1440,26" fill="none" stroke="#fff" stroke-width="5" opacity=".8"></path>
+      <path d="M0,34 C120,6 240,6 360,26 C480,46 600,46 720,26 C840,6 960,6 1080,26 C1200,46 1320,46 1440,26 L1440,0 L0,0 Z" fill="#66c8ee"></path>
+      <path d="M0,34 C120,6 240,6 360,26 C480,46 600,46 720,26 C840,6 960,6 1080,26 C1200,46 1320,46 1440,26" fill="none" stroke="#fff" stroke-width="5" opacity=".85"></path>
     </svg>
   </div>
 
