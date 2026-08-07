@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sandy Shores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --castle: clamp(96px, 21vw, 200px); }
+
+  *{box-sizing:border-box}
+  html,body{
+    margin:0;height:100%;overflow:hidden;
+    font-family:'Fredoka',system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+ 
+  @keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
+  @keyframes waveScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes sunPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  @keyframes sunRay{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes twinkle{0%,100%{transform:scale(.4) rotate(0deg);opacity:.2}50%{transform:scale(1) rotate(45deg);opacity:1}}
+  @keyframes flagWave{0%,100%{transform:skewX(0deg) scaleY(1)}50%{transform:skewX(-8deg) scaleY(.94)}}
+
+  .scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#8fd4ff 0%,#bfe9ff 42%,#dff5ff 42%);}
+
+  .sun{position:absolute;top:6%;right:7%;width:120px;height:120px;pointer-events:none;}
+  .sun .rays{position:absolute;inset:-24px;animation:sunRay 60s linear infinite;background:radial-gradient(circle,rgba(255,236,150,.55) 0%,rgba(255,236,150,0) 62%);}
+  .sun .disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff3b0,#ffd83b 70%,#ffc61a);box-shadow:0 6px 26px rgba(255,190,40,.5);animation:sunPulse 5s ease-in-out infinite;}
+
+  .sea{position:absolute;top:22%;left:0;right:0;height:20%;overflow:hidden;pointer-events:none;
+       background:linear-gradient(#2a9bd4 0%,#3bb0e0 55%,#66c8ee 100%);}
+  .streak{position:absolute;left:0;width:200%;border-radius:5px;background:rgba(255,255,255,.35);}
+  .sea .a{top:26%;height:5px;animation:waveScroll 9s linear infinite;}
+  .sea .b{top:56%;height:4px;background:rgba(255,255,255,.28);animation:waveScroll 13s linear infinite reverse;}
+
+  .foam{position:absolute;top:40%;left:0;width:200%;height:60px;z-index:2;pointer-events:none;animation:waveScroll 12s linear infinite;}
+
+  .sand{position:absolute;top:41%;left:0;right:0;bottom:0;cursor:crosshair;
+        background:linear-gradient(#f3d68c 0%,#eac871 40%,#e0b95c 100%);}
+  .grain{position:absolute;inset:0;opacity:.5;pointer-events:none;
+         background-image:radial-gradient(rgba(180,140,60,.35) 1px,transparent 1.4px);background-size:22px 22px;}
+
+  .castle{position:absolute;transform-origin:bottom center;cursor:pointer;will-change:transform;
+          transition:transform .38s cubic-bezier(.34,1.56,.64,1);}
+  .castle-inner{position:relative;width:var(--castle);height:var(--castle);
+                animation:pop .42s cubic-bezier(.34,1.56,.64,1) both;}
+  .castle-inner svg{display:block;width:100%;height:100%;}
+  .flag,.spark{display:none;}
+  .castle.complete .flag,.castle.complete .spark{display:block;}
+  .flag{position:absolute;left:49%;top:3%;width:1.5%;height:17%;background:#8a6a2c;border-radius:2px;}
+  .flag i{position:absolute;left:100%;top:3%;width:11%;height:7%;background:#ef5a4c;
+          clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%);
+          transform-origin:left center;animation:flagWave 1.4s ease-in-out infinite;}
+  .spark{position:absolute;background:#fff6c8;aspect-ratio:1;animation:twinkle 1.8s ease-in-out infinite;}
+  .s1{left:4%;top:30%;width:6%;}
+  .s2{left:88%;top:39%;width:5%;animation-delay:.6s;}
+  .s3{left:75%;top:20%;width:4.5%;animation-delay:1.1s;}
+
+  .hud{position:absolute;top:18px;left:20px;z-index:5;color:#0b5a86;}
+  .hud h1{margin:0;font-size:26px;font-weight:700;line-height:1;text-shadow:0 2px 0 rgba(255,255,255,.55);}
+  .hud .count{margin-top:6px;font-size:14px;font-weight:500;color:#0d6a9e;}
+  .hud button{margin-top:12px;font-family:inherit;font-size:14px;font-weight:600;color:#0b5a86;
+    background:rgba(255,255,255,.8);border:2px solid rgba(11,90,134,.25);border-radius:999px;
+    padding:7px 16px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.1);
+    transition:background .15s,transform .15s;}
+  .hud button:hover{background:#fff;transform:translateY(-1px);}
+  .hud button:disabled{opacity:.5;cursor:default;transform:none;}
+
+  .bubble{position:absolute;top:34%;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;
+    background:#fff;color:#0b5a86;font-size:18px;font-weight:600;padding:12px 22px;border-radius:18px;
+    box-shadow:0 6px 18px rgba(0,0,0,.18);white-space:nowrap;display:none;}
+  .bubble.show{display:block;animation:pop .35s cubic-bezier(.34,1.56,.64,1) both;}
+  .bubble b{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);width:0;height:0;
+    border-left:11px solid transparent;border-right:11px solid transparent;border-top:11px solid #fff;}
+
+  /* clips the tide to the sand, so water can only emerge from the waterline.
+     z-index 1 puts it over the sand and castles but under the foam (2),
+     which keeps the scalloped shoreline drawn on top of the incoming water. */
+  .tide-clip{position:absolute;top:41%;left:0;right:0;bottom:0;z-index:1;
+    overflow:hidden;pointer-events:none;}
+  /* parked just past the top edge, far enough that the lip is hidden too */
+  .tide{position:absolute;inset:0;
+        transform:translateY(calc(-100% - 24px));transition:transform 1.7s ease-in-out;}
+  .tide .water{position:absolute;inset:0;overflow:hidden;
+    background:linear-gradient(180deg,rgba(42,155,212,.62) 0%,rgba(59,176,224,.8) 55%,rgba(102,200,238,.9) 100%);}
+  .tide .a{top:22%;height:4px;background:rgba(255,255,255,.4);animation:waveScroll 6s linear infinite;}
+  .tide .b{top:52%;height:4px;background:rgba(255,255,255,.32);animation:waveScroll 9s linear infinite reverse;}
+  .tide .lip{position:absolute;bottom:-14px;left:-2%;width:104%;height:28px;
+    background:rgba(255,255,255,.85);border-radius:50%;filter:blur(1px);}
+
+  .hint{position:absolute;bottom:16px;left:20px;z-index:5;pointer-events:none;
+    background:rgba(255,255,255,.72);backdrop-filter:blur(4px);padding:9px 18px;border-radius:999px;
+    font-size:14px;font-weight:500;color:#7a5a1e;box-shadow:0 4px 14px rgba(0,0,0,.1);
+    white-space:nowrap;animation:bob 3.4s ease-in-out infinite;}
+
+  .offline{position:absolute;top:18px;right:20px;z-index:9;display:none;
+    background:rgba(255,255,255,.85);color:#a2432f;font-size:13px;font-weight:600;
+    padding:7px 14px;border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.1);}
+  .offline.show{display:block;}
+
+  .join{position:absolute;right:20px;bottom:16px;z-index:7;text-align:center;line-height:0;
+    background:rgba(255,255,255,.86);backdrop-filter:blur(4px);
+    padding:10px 10px 8px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.12);}
+  .join svg{display:block;width:190px;height:190px;border-radius:4px;}
+  .join span{display:block;margin-top:7px;font-size:11px;font-weight:600;
+    line-height:1;letter-spacing:.03em;color:#0b5a86;}
+
+  @media (max-width:520px){
+    .join{display:none;}
+    .hud h1{font-size:21px;} .hint{font-size:12px;padding:7px 14px;}
+    .sun{width:80px;height:80px;} .bubble{font-size:15px;padding:10px 16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="scene">
+
+  <div class="sun"><div class="rays"></div><div class="disc"></div></div>
+
+  <div class="sea">
+    <div class="streak a"></div>
+    <div class="streak b"></div>
+  </div>
+
+  <div class="foam">
+    <svg width="100%" height="60" viewBox="0 0 1440 60" preserveAspectRatio="none">
+      <path d="M0,34 C120,6 240,6 360,26 C480,46 600,46 720,26 C840,6 960,6 1080,26 C1200,46 1320,46 1440,26 L1440,60 L0,60 Z" fill="#f7e2a8"></path>
+      <path d="M0,34 C120,6 240,6 360,26 C480,46 600,46 720,26 C840,6 960,6 1080,26 C1200,46 1320,46 1440,26" fill="none" stroke="#fff" stroke-width="5" opacity=".8"></path>
+    </svg>
+  </div>
+
+  <!-- the one shared element: every castle on the beach lives in its data -->
+  <div class="sand" id="beach" can-play>
+    <div class="grain"></div>
+  </div>
+
+  <div class="hud">
+    <h1>Sandy Shores</h1>
+    <div class="count"><span id="total">0</span> castles &middot; <span id="done">0</span> complete</div>
+    <!-- hidden until someone presses L (or loads the page with ?tide) -->
+    <button id="tide-btn" type="button" hidden>&#127754; Bring the tide in</button>
+  </div>
+
+  <div class="bubble" id="bubble">Oh no, the tide's coming in! &#127754;<b></b></div>
+
+  <div class="tide-clip">
+    <div class="tide" id="tide">
+      <div class="water">
+        <div class="streak a"></div>
+        <div class="streak b"></div>
+      </div>
+      <div class="lip"></div>
+    </div>
+  </div>
+
+  <div class="hint">Tap the sand to build &#127958;&#65039; &middot; Tap a castle to grow it</div>
+  <div class="offline" id="offline">offline &middot; nobody else can see this</div>
+
+  <!-- points at https://seanzshow1.github.io/sandCastles/ -->
+  <div class="join" id="join">
+    <svg viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" aria-label="Scan to open the beach"><rect width="37" height="37" fill="#fff"/><g transform="translate(4 4)" fill="#0b5a86"><path d="M0 0h7v1h-7zM9 0h1v1h-1zM11 0h1v1h-1zM13 0h1v1h-1zM18 0h1v1h-1zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h2v1h-2zM14 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h4v1h-4zM18 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h4v1h-4zM13 3h1v1h-1zM17 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h2v1h-2zM13 4h1v1h-1zM16 4h1v1h-1zM19 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h2v1h-2zM11 8h1v1h-1zM13 8h3v1h-3zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h2v1h-2zM25 8h3v1h-3zM0 9h2v1h-2zM3 9h1v1h-1zM11 9h1v1h-1zM14 9h2v1h-2zM18 9h2v1h-2zM21 9h1v1h-1zM23 9h2v1h-2zM26 9h2v1h-2zM0 10h1v1h-1zM2 10h5v1h-5zM8 10h2v1h-2zM12 10h1v1h-1zM14 10h5v1h-5zM20 10h3v1h-3zM2 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM10 11h2v1h-2zM14 11h2v1h-2zM18 11h3v1h-3zM22 11h2v1h-2zM25 11h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h5v1h-5zM15 12h2v1h-2zM18 12h3v1h-3zM22 12h2v1h-2zM28 12h1v1h-1zM2 13h2v1h-2zM5 13h1v1h-1zM8 13h2v1h-2zM11 13h1v1h-1zM14 13h1v1h-1zM16 13h9v1h-9zM27 13h2v1h-2zM1 14h1v1h-1zM4 14h3v1h-3zM10 14h2v1h-2zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM21 14h1v1h-1zM23 14h4v1h-4zM0 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM12 15h1v1h-1zM18 15h2v1h-2zM21 15h1v1h-1zM24 15h1v1h-1zM26 15h1v1h-1zM28 15h1v1h-1zM0 16h1v1h-1zM3 16h1v1h-1zM5 16h3v1h-3zM11 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM25 16h2v1h-2zM0 17h4v1h-4zM7 17h3v1h-3zM11 17h1v1h-1zM13 17h1v1h-1zM15 17h5v1h-5zM22 17h3v1h-3zM26 17h3v1h-3zM0 18h3v1h-3zM6 18h1v1h-1zM9 18h2v1h-2zM12 18h1v1h-1zM15 18h5v1h-5zM21 18h1v1h-1zM24 18h2v1h-2zM28 18h1v1h-1zM0 19h1v1h-1zM3 19h1v1h-1zM7 19h2v1h-2zM10 19h1v1h-1zM14 19h3v1h-3zM23 19h2v1h-2zM0 20h1v1h-1zM2 20h1v1h-1zM4 20h1v1h-1zM6 20h4v1h-4zM11 20h1v1h-1zM17 20h1v1h-1zM20 20h5v1h-5zM26 20h3v1h-3zM8 21h1v1h-1zM10 21h1v1h-1zM14 21h2v1h-2zM17 21h4v1h-4zM24 21h2v1h-2zM0 22h7v1h-7zM9 22h1v1h-1zM12 22h1v1h-1zM15 22h3v1h-3zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h3v1h-3zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h2v1h-2zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM12 24h5v1h-5zM18 24h8v1h-8zM27 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM13 25h1v1h-1zM15 25h7v1h-7zM25 25h2v1h-2zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM9 26h2v1h-2zM13 26h5v1h-5zM19 26h1v1h-1zM21 26h7v1h-7zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h3v1h-3zM13 27h4v1h-4zM19 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM25 27h2v1h-2zM28 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM11 28h2v1h-2zM14 28h4v1h-4zM19 28h1v1h-1zM22 28h1v1h-1zM24 28h3v1h-3z"/></g></svg>
+    <span>scan to build</span>
+  </div>
+</div>
+
+<template id="castle-tpl">
+  <div class="castle">
+    <div class="castle-inner">
+      <svg viewBox="0 0 200 200">
+        <ellipse cx="100" cy="185" rx="94" ry="15" fill="#e5b968"></ellipse>
+        <ellipse cx="100" cy="182" rx="78" ry="10" fill="#eec87f"></ellipse>
+
+        <rect x="26" y="96" width="42" height="66" rx="5" fill="#e3b45c"></rect>
+        <rect x="26" y="96" width="42" height="9" fill="#f0cf85"></rect>
+        <rect x="27" y="86" width="11" height="13" fill="#e3b45c"></rect>
+        <rect x="41" y="86" width="12" height="13" fill="#e3b45c"></rect>
+        <rect x="56" y="86" width="11" height="13" fill="#e3b45c"></rect>
+        <rect x="40" y="112" width="14" height="18" rx="7" fill="#b98637"></rect>
+
+        <rect x="132" y="96" width="42" height="66" rx="5" fill="#e3b45c"></rect>
+        <rect x="132" y="96" width="42" height="9" fill="#f0cf85"></rect>
+        <rect x="133" y="86" width="11" height="13" fill="#e3b45c"></rect>
+        <rect x="147" y="86" width="12" height="13" fill="#e3b45c"></rect>
+        <rect x="162" y="86" width="11" height="13" fill="#e3b45c"></rect>
+        <rect x="146" y="112" width="14" height="18" rx="7" fill="#b98637"></rect>
+
+        <rect x="44" y="120" width="112" height="46" rx="5" fill="#ecc478"></rect>
+        <rect x="44" y="120" width="112" height="9" fill="#f6dc9c"></rect>
+        <rect x="44" y="110" width="16" height="13" fill="#ecc478"></rect>
+        <rect x="68" y="110" width="16" height="13" fill="#ecc478"></rect>
+        <rect x="92" y="110" width="16" height="13" fill="#ecc478"></rect>
+        <rect x="116" y="110" width="16" height="13" fill="#ecc478"></rect>
+        <rect x="140" y="110" width="16" height="13" fill="#ecc478"></rect>
+
+        <rect x="78" y="60" width="44" height="82" rx="5" fill="#f0cd80"></rect>
+        <rect x="78" y="60" width="44" height="10" fill="#fbe3a6"></rect>
+        <rect x="79" y="49" width="12" height="14" fill="#f0cd80"></rect>
+        <rect x="94" y="49" width="12" height="14" fill="#f0cd80"></rect>
+        <rect x="109" y="49" width="12" height="14" fill="#f0cd80"></rect>
+
+        <path d="M86,166 L86,140 a14,14 0 0 1 28,0 L114,166 Z" fill="#a9772f"></path>
+        <circle cx="100" cy="140" r="3" fill="#d8b877"></circle>
+      </svg>
+      <div class="flag"><i></i></div>
+      <div class="spark s1"></div>
+      <div class="spark s2"></div>
+      <div class="spark s3"></div>
+    </div>
+  </div>
+</template>
+
+<script type="module">
+import { playhtml } from "https://unpkg.com/playhtml";
+
+/* ---- tunables ---------------------------------------------------------- */
+const ROOM        = "sandy-shores"; // everyone in this room shares one beach
+const MAX_STAGE   = 4;              // taps to finish a castle
+const BEACH_FULL  = 50;             // this many castles and the tide comes in
+const SCALES      = { 1: 0.50, 2: 0.72, 3: 0.96, 4: 1.24 };
+
+/* ---- dom --------------------------------------------------------------- */
+const beach   = document.getElementById("beach");
+const tpl     = document.getElementById("castle-tpl");
+const tideEl  = document.getElementById("tide");
+const bubble  = document.getElementById("bubble");
+const tideBtn = document.getElementById("tide-btn");
+const totalEl = document.getElementById("total");
+const doneEl  = document.getElementById("done");
+const offline = document.getElementById("offline");
+const joinEl = document.getElementById("join");
+
+const nodes = new Map();   // castle id -> DOM node
+let setBeach = null;       // captured in onMount so the tide button can write
+let tiding = false;
+
+const newId = () =>
+  Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+
+/* ---- render: diff against what is already on screen ---------------------
+   Rebuilding innerHTML on every sync would restart the pop animation for
+   every castle each time anybody anywhere taps. So reuse nodes by id.      */
+function render(castles) {
+  const seen = new Set();
+  let done = 0;
+
+  for (const c of castles) {
+    seen.add(c.id);
+    if (c.stage >= MAX_STAGE) done++;
+
+    const transform = `translate(-50%,-100%) scale(${SCALES[c.stage] || 1})`;
+    let el = nodes.get(c.id);
+
+    if (!el) {
+      // style it before it enters the document so it does not slide in
+      el = tpl.content.firstElementChild.cloneNode(true);
+      el.dataset.id = c.id;
+      el.style.left = c.x + "%";
+      el.style.top  = c.y + "%";
+      el.style.transform = transform;
+      el.classList.toggle("complete", c.stage >= MAX_STAGE);
+      nodes.set(c.id, el);
+      beach.appendChild(el);
+      continue;
+    }
+
+    el.style.transform = transform;                      // grows via the transition
+    el.classList.toggle("complete", c.stage >= MAX_STAGE);
+  }
+
+  for (const [id, el] of nodes) {
+    if (!seen.has(id)) { el.remove(); nodes.delete(id); }
+  }
+
+  totalEl.textContent = castles.length;
+  doneEl.textContent  = done;
+}
+
+/* ---- the shared element ------------------------------------------------ */
+beach.defaultData = { castles: [] };
+
+beach.updateElement = ({ data }) => render(data.castles || []);
+
+beach.onMount = ({ setData }) => { setBeach = setData; };
+
+beach.onClick = (e, { setData }) => {
+  if (tiding) return;
+
+  const hit = e.target.closest(".castle");
+  if (hit) {
+    const id = hit.dataset.id;
+    setData((d) => {
+      const c = d.castles.find((c) => c.id === id);
+      if (c && c.stage < MAX_STAGE) c.stage = c.stage + 1;   // nested mutation is allowed
+    });
+    return;
+  }
+
+  // percentages, not pixels, so a phone and a laptop agree where things are
+  const r = beach.getBoundingClientRect();
+  const x = +(((e.clientX - r.left) / r.width)  * 100).toFixed(2);
+  const y = +(((e.clientY - r.top)  / r.height) * 100).toFixed(2);
+  if (x < 0 || x > 100 || y < 0 || y > 100) return;
+
+  let filled = false;
+  setData((d) => {
+    d.castles.push({ id: newId(), x, y, stage: 1 });        // push merges across users
+    filled = d.castles.length >= BEACH_FULL;                // did that one fill the beach?
+  });
+
+  // whoever placed the last castle calls the tide, so it fires once, not once
+  // per person watching
+  if (filled) setTimeout(callTide, 400);
+};
+
+/* ---- the tide ----------------------------------------------------------
+   The wave is an event, since nobody arriving later should replay it.
+   Wiping the castles is data, so the person who pressed does that write.   */
+function playTide() {
+  if (tiding) return;
+  tiding = true;
+  tideBtn.disabled = true;
+  bubble.classList.add("show");
+  tideEl.style.transform = "translateY(0%)";
+
+  setTimeout(() => {
+    tideEl.style.transform = "translateY(calc(-100% - 24px))";
+    bubble.classList.remove("show");
+  }, 2800);
+
+  setTimeout(() => { tiding = false; tideBtn.disabled = false; }, 4600);
+}
+
+// the caller runs the wipe; everyone else just sees the wave
+function callTide() {
+  if (tiding || !setBeach) return;
+  playhtml.dispatchPlayEvent({ type: "tide" });
+  playTide();
+  setTimeout(() => {
+    setBeach((d) => { d.castles.splice(0, d.castles.length); });
+  }, 1900);
+}
+
+tideBtn.addEventListener("click", callTide);
+
+/* ---- hidden control ----------------------------------------------------
+   L shows and hides the tide button, Q shows and hides the QR code. Local
+   only, and both reset on reload. ?tide in the url reveals the button too,
+   for phones with no keyboard.                                            */
+if (new URLSearchParams(location.search).has("tide")) tideBtn.hidden = false;
+
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (k !== "l" && k !== "q") return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;       // leave browser shortcuts alone
+  const t = e.target;
+  if (t instanceof HTMLElement &&
+      (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (k === "l") tideBtn.hidden = !tideBtn.hidden;      // tide button
+  else           joinEl.hidden  = !joinEl.hidden;       // qr code
+});
+
+/* ---- go ---------------------------------------------------------------- */
+playhtml.init({
+  room: ROOM,
+  events: {
+    tide: { type: "tide", onEvent: () => playTide() },
+  },
+  onError: () => offline.classList.add("show"),
+  // cursors: { enabled: true },   // uncomment to see everyone else's pointer
+});
+</script>
+</body>
+</html>
